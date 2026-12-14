@@ -53,7 +53,8 @@ export default class PokedexCollection extends View {
     this.applyingReq = false;
     // filterMode: "all" | "caught" | "missing"
     this.filterMode = this.picking ? "caught" : "all";
-    const initialCaught = shared(CAUGHT) ?? [];
+    this.shinyDex = !this.picking && props()?.shiny === true;
+    const initialCaught = this.dexCaught();
     this.picked = isGen1(selected) ? selected
       : isGen1(this.partner) ? this.partner
       : initialCaught[0] ?? 1;
@@ -95,8 +96,9 @@ export default class PokedexCollection extends View {
     this.picking = Boolean(this.project) || this.partyMode;
     this.returnTo = req.returnTo ?? "work-body";
     this.filterMode = this.picking ? "caught" : "all";
+    this.shinyDex = !this.picking && req.shiny === true;
     const selected = req.pokemon;
-    const initialCaught = this.caught();
+    const initialCaught = this.dexCaught();
     this.query = isGen1(selected) ? String(selected) : "";
     this.applyingReq = true;
     this.input.set_value(this.query);
@@ -111,6 +113,25 @@ export default class PokedexCollection extends View {
 
   caught() {
     return shared(CAUGHT) ?? [];
+  }
+
+  dexCaught(g = game()) {
+    const caught = this.caught();
+    if (this.picking) return caught;
+    const counts = g.captures[this.shinyDex ? "shiny" : "classic"];
+    return caught.filter(id => Object.hasOwn(counts, id));
+  }
+
+  selectDex(shiny, cx) {
+    this.shinyDex = shiny;
+    this.filterMode = "all";
+    this.error = "";
+    this.syncPick();
+    cx.notify();
+  }
+
+  showsShiny(id, g) {
+    return this.picking ? g.shinyAppearance.includes(id) : this.shinyDex && Object.hasOwn(g.captures.shiny, id);
   }
 
   setCaught(id, caught) {
@@ -165,11 +186,10 @@ export default class PokedexCollection extends View {
     }
   }
 
-  visible() {
+  visible(caught = this.dexCaught()) {
     const query = this.query.trim().toLowerCase().replace(/^#/, "");
     const number = /^\d+$/.test(query) ? Number(query) : null;
-    const caught = this.caught();
-    const mode = this.picking ? "caught" : this.filterMode;
+    const mode = this.picking || this.shinyDex ? "caught" : this.filterMode;
     return POKEMON.filter(p => {
       const isCaught = caught.includes(p.id);
       if (mode === "caught" && !isCaught) return false;
@@ -275,12 +295,13 @@ export default class PokedexCollection extends View {
   }
 
   // Left Specimen Inspector Pane: Integrated Optical LCD Viewport + Gen 1 Spec Sheet
-  inspectorPane(id, caught, shiny, g, matches) {
+  inspectorPane(id, caught, counts, g, matches) {
     const isCaught = caught.includes(id);
-    const isShiny = shiny.includes(id);
+    const isShiny = isCaught && this.showsShiny(id, g);
     const types = typesOf(id);
     const chain = chainOf(id);
-    const entry = g.dex?.[id];
+    const first = g.dex[id];
+    const entry = this.picking || Boolean(first?.shiny) === this.shinyDex ? first : null;
     const xp = g.pokemon?.[id] ?? 0;
     const prog = progress(xp);
     const lv = xp > 0 ? levelOf(xp) : (isCaught ? 1 : null);
@@ -299,7 +320,7 @@ export default class PokedexCollection extends View {
     const captureLine = isCaught
       ? (entry
         ? [howMap[entry.how] ?? "Registered", new Date(entry.at).toLocaleDateString(), entry.project ? `in ${projectLabel(entry.project)}` : ""].filter(Boolean).join(" / ")
-        : "Registered before field logs began")
+        : (counts[id] ? "Caught in the wild" : "Registered"))
       : (LEGENDARY_HINT[id] ?? "Unregistered specimen. Encounter in tall grass or evolve an earlier form.");
 
     const selfStepIdx = chain.findIndex(s => s.id === id);
@@ -331,10 +352,10 @@ export default class PokedexCollection extends View {
       const own = caught.includes(step.id);
       return v_flex().id(`evo-${step.id}`).flex_none().w(w).py(3).px(2).items_center().rounded(5)
         .bg(active ? C.raised : C.panel).border_1().border_color(active ? C.cyan : C.line + "88")
-        .cursor_pointer().tooltip(`#${String(step.id).padStart(3, "0")} ${nameOf(step.id)}`)
-        .hover(s => s.bg(C.raised).border_color(C.cyan))
-        .on_click((_e, cx) => { this.picked = step.id; cx.notify(); })
-        .child(image(`mods/pokedex-agents/pokemon/${(shared("pokedex.game")?.shiny ?? []).includes(step.id) ? "shiny/" : ""}${step.id}.png`).size(spriteSize).when(!own, el => el.opacity(0.35)))
+        .tooltip(`#${String(step.id).padStart(3, "0")} ${nameOf(step.id)}`)
+        .when(!this.shinyDex || own, el => el.cursor_pointer().hover(s => s.bg(C.raised).border_color(C.cyan))
+          .on_click((_e, cx) => { this.picked = step.id; cx.notify(); }))
+        .child(image(`mods/pokedex-agents/pokemon/${own && this.showsShiny(step.id, g) ? "shiny/" : ""}${step.id}.png`).size(spriteSize).when(!own, el => el.opacity(0.35)))
         .child(div().max_w_full().truncate().text_size(8.5).text_color(active ? C.lcd : own ? C.cream : C.dim).child(nameOf(step.id)));
     };
 
@@ -388,7 +409,7 @@ export default class PokedexCollection extends View {
           .child(image(`${ART}/${isCaught ? "pokeball-watermark" : "pokeball-watermark-light"}.svg`).absolute().size(104).opacity(isCaught ? 0.85 : 0.7))
           .child(div().absolute().bottom(18).w(134).h(16).rounded(8)
             .bg(isCaught ? C.lcdShade : C.panel).border_1().border_color(isCaught ? C.ink + "2a" : C.line))
-          .child(image(`mods/pokedex-agents/pokemon/${(shared("pokedex.game")?.shiny ?? []).includes(id) ? "shiny/" : ""}${id}.png`).size(112).mb(14)
+          .child(image(`mods/pokedex-agents/pokemon/${isShiny ? "shiny/" : ""}${id}.png`).size(112).mb(14)
             .when(!isCaught, el => el.opacity(0.32))
             .when(isCaught, el => el.loop("top", { from: 0, to: -4, period: 1050 }))))
         // Primary elemental type hairline
@@ -420,7 +441,9 @@ export default class PokedexCollection extends View {
         .child(v_flex().flex_none().gap(4)
           .child(h_flex().gap(5).items_center()
             .child(div().size(4.5).rounded(3).bg(isCaught ? C.ledGreen : C.dim))
-            .child(div().font_family(PIXEL).text_size(10.5).text_color(C.muted).child("FIELD LOG")))
+            .child(div().flex_1().font_family(PIXEL).text_size(10.5).text_color(C.muted).child("FIELD LOG"))
+            .when(!this.picking && isCaught, el => el.child(
+              div().font_family(PIXEL).text_size(10.5).text_color(C.lcd).child(`${counts[id] ?? 0} CAUGHT`))))
           .child(div().p(8).rounded(6).bg(C.screen).border_1().border_color(C.line)
             .text_size(11).line_height("15px").text_color(isCaught ? C.cream : C.muted).child(captureLine)))
         // Training Data (caught) or Scanner Signal (unseen)
@@ -454,9 +477,9 @@ export default class PokedexCollection extends View {
         .child(this.navKey("dex-next", "NEXT \u25b6", (_e, cx) => { if (nextId) { this.picked = nextId; cx.notify(); } }, !canStep)));
   }
 
-  card(p, caught, shiny, g) {
+  card(p, caught, counts, g) {
     const isCaught = caught.includes(p.id);
-    const gold = shiny.includes(p.id);
+    const gold = isCaught && this.showsShiny(p.id, g);
     const mascot = Boolean(this.project) && p.id === this.partner;
     const slot = this.partyMode ? g.party.indexOf(p.id) : -1;
     const tag = mascot ? "MASCOT" : slot === 0 ? "LEAD" : slot > 0 ? "PARTY" : null;
@@ -486,7 +509,9 @@ export default class PokedexCollection extends View {
           .when(isCaught, el => el.child(image(`${ART}/pokeball-watermark-light.svg`).absolute().size(42).opacity(0.92)))
           .child(image(`mods/pokedex-agents/pokemon/${gold ? "shiny/" : ""}${p.id}.png`).size(50).flex_none().when(!isCaught, el => el.opacity(0.30))))
         .child(div().max_w_full().truncate().text_size(11).text_color(isCaught ? C.cream : C.dim)
-          .when(isCaught, el => el.font_semibold()).child(p.name)));
+          .when(isCaught, el => el.font_semibold()).child(p.name))
+        .when(!this.picking && isCaught, el => el.child(div().font_family(PIXEL).text_size(9)
+          .text_color(gold ? C.gold : C.muted).child(`${counts[p.id] ?? 0} CAUGHT`))));
   }
 
   render(cx) {
@@ -495,15 +520,16 @@ export default class PokedexCollection extends View {
       cx.spawn(async () => { this.input.focus(); });
     }
     const g = game();
-    const caught = this.caught();
-    const shiny = g.shiny;
-    const matches = this.visible();
+    const caught = this.dexCaught(g);
+    const counts = g.captures[this.shinyDex ? "shiny" : "classic"];
+    const matches = this.visible(caught);
     const compactWidth = this.width < 760;
     const gridAreaW = compactWidth ? this.width - 36 : this.width - 336;
     const columns = Math.max(2, Math.min(6, Math.floor(gridAreaW / CELL_W)));
-    const filtered = this.filterMode !== "all" || this.picking || this.query.trim() !== "";
+    const filtered = this.filterMode !== "all" || this.picking || this.shinyDex || this.query.trim() !== "";
     const pct = Math.round((caught.length / 151) * 100);
-    const activeId = isGen1(this.picked) ? this.picked : (matches[0]?.id ?? 1);
+    const activeId = this.shinyDex && !matches.some(p => p.id === this.picked)
+      ? matches[0]?.id : this.picked;
     const statusHint = this.project
       ? "Click a caught Pokemon to assign it as mascot."
       : this.partyMode
@@ -517,7 +543,7 @@ export default class PokedexCollection extends View {
     for (let i = 0; i < matches.length; i += columns) {
       const cells = matches.slice(i, i + columns);
       rows.push(h_flex().h(CELL_H).flex_none().gap(6)
-        .children(cells.map(p => this.card(p, caught, shiny, g)))
+        .children(cells.map(p => this.card(p, caught, counts, g)))
         .children(Array.from({ length: columns - cells.length }, () => div().flex_1().min_w(0))));
     }
 
@@ -578,13 +604,16 @@ export default class PokedexCollection extends View {
           .child(div().h(2).bg(caught.length === 151 ? C.gold : C.cyan).w(`${Math.max(caught.length > 0 ? 2 : 0, (caught.length / 151) * 100)}%`))))
       // 2. Seamless Split-Screen Body (Left Specimen Display + Right 151 Catalog)
       .child(div().flex().flex_row().items_stretch().flex_1().w_full().min_h(0).min_w(0)
-        .when(!compactWidth, el => el.child(this.inspectorPane(activeId, caught, shiny, g, matches)))
+        .when(!compactWidth && isGen1(activeId), el => el.child(this.inspectorPane(activeId, caught, counts, g, matches)))
         .child(v_flex().flex_1().h_full().min_w(0).min_h(0).p(12).gap(9).bg(C.surface)
           .when(this.picking, el => el.child(div().flex_none().px(10).py(6).rounded(5).bg(C.panel).border_1().border_color(C.line)
             .text_size(11.5).text_color(C.muted)
             .child(this.project
               ? "Click a caught Pokemon to set it as this project's mascot. Mascots are cosmetic; XP goes to your party lead."
               : `Click a caught Pokemon to add or remove it from your party (up to ${PARTY_MAX}). Lead earns 100% XP; Day Care gets 25%.`)))
+          .when(!this.picking, el => el.child(h_flex().h(28).flex_none().gap(4)
+            .child(this.segment("collection-classic", "CLASSIC DEX", !this.shinyDex, (_e, cx) => this.selectDex(false, cx)))
+            .child(this.segment("collection-shiny", "\u2726 SHINY DEX", this.shinyDex, (_e, cx) => this.selectDex(true, cx)))))
           // Search & Filter Controls
           .child(h_flex().h(34).flex_none().gap(8).items_center()
             .child(h_flex().flex_1().min_w(0).h_full().px(10).gap(8).items_center().rounded(6)
@@ -609,7 +638,7 @@ export default class PokedexCollection extends View {
                   cx.notify();
                 })
                 .child(svg("mods/pane/close.svg").size(10)))))
-            .when(!this.picking, el => el.child(h_flex().h_full().flex_none().p(3).gap(3).rounded(6)
+            .when(!this.picking && !this.shinyDex, el => el.child(h_flex().h_full().flex_none().p(3).gap(3).rounded(6)
               .bg(C.screen).border_1().border_color(C.line)
               .child(this.segment("collection-all", "ALL 151", this.filterMode === "all", (_e, cx) => { this.filterMode = "all"; this.error = ""; this.syncPick(); cx.notify(); }))
               .child(this.segment("collection-caught", `CAUGHT (${caught.length})`, this.filterMode === "caught", (_e, cx) => { this.filterMode = "caught"; this.error = ""; this.syncPick(); cx.notify(); }))
@@ -630,11 +659,13 @@ export default class PokedexCollection extends View {
               .justify_center().gap(8).py(30)
               .child(image(`${ART}/pokeball.svg`).size(34).opacity(0.7))
               .child(div().font_family(PIXEL).text_size(16).text_color(allCompleteMissing ? C.gold : C.cream)
-                .child(allCompleteMissing ? "KANTO POKEDEX COMPLETE!" : (this.filterMode === "caught" || this.picking) && caught.length === 0 ? "NO CATCHES YET" : "NO POKEMON FOUND"))
+                .child(allCompleteMissing ? "KANTO POKEDEX COMPLETE!" : (this.shinyDex || this.filterMode === "caught" || this.picking) && caught.length === 0
+                  ? (this.shinyDex ? "NO SHINY CATCHES YET" : "NO CATCHES YET") : "NO POKEMON FOUND"))
               .child(div().text_size(12).text_color(C.muted)
-                .child(allCompleteMissing ? "All 151 Gen I species are registered in your Pokedex." : "Search by name, #001\u2013151, or type (e.g. fire, water, psychic)."))
-              .when(!this.picking || Boolean(this.query.trim()), el => el.child(
-                this.button("collection-reset-filter", this.picking ? "CLEAR SEARCH" : "SHOW ALL 151", null,
+                .child(allCompleteMissing ? "All 151 Gen I species are registered in your Pokedex." : this.shinyDex && caught.length === 0
+                  ? "Catch a shiny Pokemon to register it here." : "Search by name, #001\u2013151, or type (e.g. fire, water, psychic)."))
+              .when((!this.picking && !this.shinyDex) || Boolean(this.query.trim()), el => el.child(
+                this.button("collection-reset-filter", this.picking || this.shinyDex ? "CLEAR SEARCH" : "SHOW ALL 151", null,
                   (_event, cx) => {
                     this.query = "";
                     this.input.set_value("");

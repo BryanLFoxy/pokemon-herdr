@@ -174,7 +174,7 @@ export default class PokedexEncounter extends View {
     const ballsAfter = e.staying && rawAfter === 0 ? BALLS : rawAfter;
     const rate = throwRate(e, ballKey);
     const baseOdds = Math.round(throwRate(e, "poke") * 100);
-    const isCaught = caught.includes(e.id);
+    const isCaught = caught.includes(e.id) && Object.hasOwn(g.captures[e.shiny ? "shiny" : "classic"], e.id);
 
     return {
       shown: { ...e },
@@ -391,7 +391,7 @@ export default class PokedexEncounter extends View {
     const g = game();
     const caught = shared(CAUGHT) ?? [];
     const party = partyOf(g);
-    const shiny = g.shiny ?? [];
+    const shiny = g.shinyAppearance;
     const list = this.queue();
     const e = list.find((w) => same(w, this.pick)) ?? list[0] ?? null;
     const index = e ? list.findIndex((w) => same(w, e)) : -1;
@@ -571,6 +571,7 @@ export default class PokedexEncounter extends View {
     const wildAnim = this.sprite("wild", shown && !shown.shiny ? { id: shown.id, size: frame.layout.wildSize, back: false } : null, cx);
     const leadAnim = this.sprite("lead", lead && !leadShiny ? { id: lead.id, size: frame.layout.leadSize, back: true } : null, cx);
 
+    const isCaught = shown && caught.includes(shown.id) && Object.hasOwn(g.captures[shown.shiny ? "shiny" : "classic"], shown.id);
     const arenaCtx = {
       frame,
       aimArc,
@@ -585,8 +586,8 @@ export default class PokedexEncounter extends View {
       name,
       types: shown ? typesOf(shown.id) : ["NORMAL"],
       category: shown ? categoryOf(shown.id) : "",
-      isCaught: displaySnap ? displaySnap.isCaught : (shown ? caught.includes(shown.id) : false),
-      isNewEntry: displaySnap ? displaySnap.isNewEntry : (shown ? !caught.includes(shown.id) : false),
+      isCaught: displaySnap ? displaySnap.isCaught : Boolean(isCaught),
+      isNewEntry: displaySnap ? displaySnap.isNewEntry : Boolean(shown && !isCaught),
       isLegendary: Boolean(shown?.staying),
       isShinyWild: Boolean(shown?.shiny),
       lead,

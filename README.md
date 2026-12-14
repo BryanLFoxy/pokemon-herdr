@@ -123,7 +123,7 @@ A quest is only offered when your **last 30 days** show you can do it, so you ar
 
 The streak counts **days, not amount**: a day keeps it when **5 of the 7 days** ending with it were active, so any two days off a week are fine, whether or not they're the weekend. A **Streak Freeze** arrives every 7 active days (2 at most) and spends itself on a missing day that would otherwise break the streak; the trainer card shows how many you hold.
 
-Hold a **7-day streak** and new catches have a 1-in-8 chance of being **shiny**; at **30 days** it's 1 in 4. Shinies twinkle with a gold star in the pane header.
+Hold a **7-day streak** and wild encounters have a 1-in-8 chance of being **shiny**; at **30 days** it's 1 in 4. After catching a shiny, use **Shiny / Classic** on that species' party card to switch its appearance. This also applies when it appears as a project mascot; XP and party order stay the same.
 
 ### Badges
 
@@ -152,7 +152,7 @@ Click the footer for your **trainer card**: your trainer level and totals first,
 
 The first time you look at Herdr on a new day, the **trainer's log** opens with your last work day: turns, time at work, XP, quests, your streak, the wild Pokémon you met, your lead's progress and that day's new catches. It opens once; the palette's **Pokedex: trainer's log** brings it back any time.
 
-Click **Kanto Dex** in the agents list for all 151. Your catches are lit, the ones you're missing stay dim but searchable, shinies get a gold mark, and you can search by name or number.
+Click **Kanto Dex** in the agents list. **Classic Dex** lists all 151 species with their usual colours; missing classic forms stay dim and searchable. **Shiny Dex** only lists the shiny forms you've registered. Each view counts successful wild catches of its own form, including repeats. Starters, gifts and evolutions register a form without adding a wild catch. Older saves retain their registered forms, but only wild catches recorded in their field logs can count toward the new totals.
 
 <img src="docs/kanto-dex.png" alt="The Kanto Pokédex: a searchable grid of all 151, caught ones highlighted" width="720">
 

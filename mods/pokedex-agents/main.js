@@ -564,7 +564,7 @@ export default class Agents extends View {
   animFor(a, size) {
     if (a.status !== "working") return null;
     const id = POKEMON[projectPet(a)];
-    if (!animated(id) || (shared("pokedex.game")?.shiny ?? []).includes(id)) return null;
+    if (!animated(id) || shared("pokedex.game")?.shinyAppearance?.includes(id)) return null;
     this.wantAnims.set(a.address, { id, size });
     const have = this.anims.get(a.address);
     return have && have.id === id && have.size === size ? have.entity : null;

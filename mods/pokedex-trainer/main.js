@@ -94,17 +94,18 @@ export default class PokedexTrainer extends View {
   }
 
   act(cx, action, ...args) {
-    if (action === "setLead" && this.savingLead) return;
-    if (action === "setLead") this.savingLead = true;
+    const pending = action === "setLead" ? "savingLead" : action === "setPartyAppearance" ? "savingAppearance" : null;
+    if (pending && this[pending]) return;
+    if (pending) this[pending] = true;
     this.message = "";
     cx.spawn(async (cx) => {
       try {
         await call(action, ...args);
-        if (action === "setLead") await syncState();
+        if (pending) await syncState();
       } catch (error) {
         this.message = error.message;
       } finally {
-        if (action === "setLead") this.savingLead = false;
+        if (pending) this[pending] = false;
         cx.notify();
       }
     });
@@ -177,7 +178,7 @@ export default class PokedexTrainer extends View {
           .child(image(`${ART}/${lead ? "pokeball-watermark" : "pokeball-watermark-light"}.svg`).absolute().size(58).opacity(0.82))
           .when(Boolean(lead), el => el.child(div().absolute().bottom(5).w(58).h(10).rounded(5).bg(C.lcdShade)))
           .child(lead
-            ? image(`mods/pokedex-agents/pokemon/${(shared("pokedex.game")?.shiny ?? []).includes(lead.id) ? "shiny/" : ""}${lead.id}.png`).size(68).mb(4).loop("top", { from: 0, to: -3, period: 1000 })
+            ? image(`mods/pokedex-agents/pokemon/${g.shinyAppearance.includes(lead.id) ? "shiny/" : ""}${lead.id}.png`).size(68).mb(4).loop("top", { from: 0, to: -3, period: 1000 })
             : image(`${ART}/pokeball.svg`).size(28).opacity(0.8)))
         .child(h_flex().h(17).w_full().px(4).items_center().justify_center()
           .bg(lead ? C.ink : C.surface)
@@ -390,7 +391,11 @@ export default class PokedexTrainer extends View {
     const stones = itemsFor(m.id, g).filter(x => x.have > 0);
     const compactStones = stones.length > 1;
     const isLead = i === 0;
-    const isShiny = g.shiny.includes(m.id);
+    const isShiny = g.shinyAppearance.includes(m.id);
+    const canSwitch = Object.hasOwn(g.captures.shiny, m.id);
+    const appearanceKey = () => this.inlineKey(`appearance-${m.id}`, isShiny ? "CLASSIC" : "\u2726 SHINY",
+      `Show ${nameOf(m.id)} as ${isShiny ? "classic" : "shiny"} (appearance only)`,
+      (_e, cx) => { this.act(cx, "setPartyAppearance", m.id, !isShiny); cx.notify(); });
     const stoneChip = ({ item, to, have }) => div().id(`use-${m.id}-${item}`).h(20).px(6).flex_none().flex().items_center().gap(3)
       .rounded(3).bg(C.panel).border_1().border_color(C.line)
       .font_family(PIXEL).text_size(9.5).line_height("10px").text_color(C.cream)
@@ -408,12 +413,12 @@ export default class PokedexTrainer extends View {
           .child(div().relative().size(40).flex_none().rounded(6).bg(C.ink + "14").border_1().border_color(C.ink + "2a")
             .flex().items_center().justify_center().overflow_hidden()
             .child(image(`${ART}/pokeball-watermark.svg`).absolute().size(32).opacity(0.85))
-            .child(image(`mods/pokedex-agents/pokemon/${(shared("pokedex.game")?.shiny ?? []).includes(m.id) ? "shiny/" : ""}${m.id}.png`).size(40).flex_none().loop("top", { from: 0, to: -2, period: 1000 })))
+            .child(image(`mods/pokedex-agents/pokemon/${isShiny ? "shiny/" : ""}${m.id}.png`).size(40).flex_none().loop("top", { from: 0, to: -2, period: 1000 })))
           .child(v_flex().flex_1().min_w(0).gap(2)
             .child(h_flex().min_w(0).gap(5).items_center()
               .child(div().min_w(0).truncate().font_family(PIXEL).text_size(13.5).line_height("14px").text_color(C.ink).child(nameOf(m.id).toUpperCase()))
-              .when(isShiny, el => el.child(div().flex_none().text_size(11).text_color("#a87b16").child("\u2726")))
               .child(div().flex_1())
+              .when(canSwitch, el => el.child(appearanceKey()))
               .child(div().flex_none().px(5).py(0.5).rounded(3).bg(C.ink).font_family(PIXEL).text_size(10.5).text_color(C.lcd).child(`Lv${m.level}`)))
             .child(this.bar(into, 4, C.ink, C.ink + "26"))
             .child(h_flex().gap(4).items_center().min_w(0)
@@ -432,12 +437,12 @@ export default class PokedexTrainer extends View {
           .cursor_pointer().tooltip(`Make ${nameOf(m.id)} your party lead`)
           .hover(el => el.border_color(C.cyan))
           .on_click((_e, cx) => this.act(cx, "setLead", m.id))
-          .child(image(`mods/pokedex-agents/pokemon/${(shared("pokedex.game")?.shiny ?? []).includes(m.id) ? "shiny/" : ""}${m.id}.png`).size(38).flex_none()))
+          .child(image(`mods/pokedex-agents/pokemon/${isShiny ? "shiny/" : ""}${m.id}.png`).size(38).flex_none()))
         .child(v_flex().flex_1().min_w(0).gap(2)
           .child(h_flex().min_w(0).gap(5).items_center()
             .child(div().min_w(0).truncate().font_family(PIXEL).text_size(12.5).line_height("13px").text_color(C.cream).child(nameOf(m.id).toUpperCase()))
-            .when(isShiny, el => el.child(div().flex_none().text_size(10.5).text_color(C.gold).child("\u2726")))
             .child(div().flex_1())
+            .when(canSwitch, el => el.child(appearanceKey()))
             .child(div().flex_none().px(4).rounded(3).bg(C.screen).font_family(PIXEL).text_size(10.5).text_color(C.lcd).child(`Lv${m.level}`)))
           .child(this.bar(into, 4, C.cyan))
           .child(h_flex().gap(4).items_center().min_w(0)
@@ -541,27 +546,27 @@ export default class PokedexTrainer extends View {
     const pct = Math.round((caught.length / 151) * 100);
     const serial = String(((g.tasks * 37) + (caught.length * 13) + 151) % 99999).padStart(5, "0");
 
-    const openDexFor = (id) => {
+    const openDexFor = (id, shiny) => {
       if (embedded) {
-        setShared("pokedex.collection.req", { seq: Date.now(), mode: "inspect", pokemon: id, returnTo: "trainer-screen" });
+        setShared("pokedex.collection.req", { seq: Date.now(), mode: "inspect", pokemon: id, shiny, returnTo: "trainer-screen" });
         run("layout.select", { stack: "screen", child: "collection-screen" });
       } else {
-        openOverlay({ mod: "pokedex-collection", kind: "dialog", width: 1040, height: 680, props: { pokemon: id } });
+        openOverlay({ mod: "pokedex-collection", kind: "dialog", width: 1040, height: 680, props: { pokemon: id, shiny } });
       }
     };
 
     const recentStrip = (prefix) => h_flex().flex_none().p(7).gap(6).items_center().overflow_hidden().rounded(7).bg(C.panel).border_1().border_color(C.line)
       .when(g.recent.length === 0, el => el.child(div().py(4).text_size(11).text_color(C.muted).child("Nothing caught yet.")))
-      .children(g.recent.slice(0, 8).map(({ id }, i) => v_flex().id(`${prefix}-${i}-${id}`).w(62).py(4).px(3).flex_none().items_center().gap(1.5)
-        .rounded(5).bg(C.screen).border_1().border_color(g.shiny.includes(id) ? C.gold : C.line)
+      .children(g.recent.slice(0, 8).map(({ id, shiny }, i) => v_flex().id(`${prefix}-${i}-${id}`).w(62).py(4).px(3).flex_none().items_center().gap(1.5)
+        .rounded(5).bg(C.screen).border_1().border_color(shiny ? C.gold : C.line)
         .cursor_pointer()
-        .hover(s => s.bg(C.raised).border_color(g.shiny.includes(id) ? C.gold : C.cyan))
-        .on_click(() => openDexFor(id))
-        .tooltip(`#${String(id).padStart(3, "0")} ${nameOf(id)}${g.shiny.includes(id) ? " (shiny)" : ""} \u00b7 Inspect in Kanto Pokedex`)
-        .child(image(`mods/pokedex-agents/pokemon/${(shared("pokedex.game")?.shiny ?? []).includes(id) ? "shiny/" : ""}${id}.png`).size(34))
-        .child(div().max_w_full().truncate().text_size(9).font_semibold().text_color(g.shiny.includes(id) ? C.gold : C.cream)
+        .hover(s => s.bg(C.raised).border_color(shiny ? C.gold : C.cyan))
+        .on_click(() => openDexFor(id, shiny))
+        .tooltip(`#${String(id).padStart(3, "0")} ${nameOf(id)}${shiny ? " (shiny)" : ""} \u00b7 Inspect in Kanto Pokedex`)
+        .child(image(`mods/pokedex-agents/pokemon/${shiny ? "shiny/" : ""}${id}.png`).size(34))
+        .child(div().max_w_full().truncate().text_size(9).font_semibold().text_color(shiny ? C.gold : C.cream)
           .child(nameOf(id)))
-        .child(div().font_family(PIXEL).text_size(8.5).line_height("9px").text_color(g.shiny.includes(id) ? C.gold : C.muted)
+        .child(div().font_family(PIXEL).text_size(8.5).line_height("9px").text_color(shiny ? C.gold : C.muted)
           .child(`#${String(id).padStart(3, "0")}`))));
 
     const buildLeftColumn = () => v_flex().id("trainer-left-scroll").flex_1().h_full().min_w(0).min_h(0)
