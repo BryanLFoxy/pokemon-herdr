@@ -154,7 +154,7 @@ Click the footer for your **trainer card**: your trainer level and totals first,
 
 The first time you look at Herdr on a new day, the **trainer's log** opens with your last work day: turns, time at work, XP, quests, your streak, the wild Pokémon you met, your lead's progress and that day's new catches. It opens once; the palette's **Pokedex: trainer's log** brings it back any time.
 
-Click **Kanto Dex** in the agents list. **Classic Dex** lists all 151 species with their usual colours; missing classic forms stay dim and searchable. **Shiny Dex** only lists the shiny forms you've registered. Each view counts successful wild catches of its own form, including repeats. Starters, gifts and evolutions register a form without adding a wild catch. Older saves retain their registered forms, but only wild catches recorded in their field logs can count toward the new totals.
+Click **Kanto Dex** in the agents list. **Classic Dex** and **Shiny Dex** both show all 151 species, using the corresponding colours. Unregistered forms stay dim, searchable and inspectable. Use **Caught** or **Missing** to narrow either view. Each view counts successful wild catches of its own form, including repeats. Starters, gifts and evolutions register a form without adding a wild catch. Older saves retain their registered forms, but only wild catches recorded in their field logs can count toward the new totals.
 
 <img src="docs/kanto-dex.png" alt="The Kanto Pokédex: a searchable grid of all 151, caught ones highlighted" width="720">
 
