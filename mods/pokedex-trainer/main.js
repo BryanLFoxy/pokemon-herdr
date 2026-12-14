@@ -392,10 +392,13 @@ export default class PokedexTrainer extends View {
     const compactStones = stones.length > 1;
     const isLead = i === 0;
     const isShiny = g.shinyAppearance.includes(m.id);
-    const canSwitch = Object.hasOwn(g.captures.shiny, m.id);
-    const appearanceKey = () => this.inlineKey(`appearance-${m.id}`, isShiny ? "CLASSIC" : "\u2726 SHINY",
-      `Show ${nameOf(m.id)} as ${isShiny ? "classic" : "shiny"} (appearance only)`,
-      (_e, cx) => { this.act(cx, "setPartyAppearance", m.id, !isShiny); cx.notify(); });
+    const canSwitch = Object.hasOwn(g.captures.classic, m.id) && Object.hasOwn(g.captures.shiny, m.id);
+    const appearanceKey = () => canSwitch
+      ? this.inlineKey(`appearance-${m.id}`, isShiny ? "CLASSIC" : "\u2726 SHINY",
+        `Show ${nameOf(m.id)} as ${isShiny ? "classic" : "shiny"} (appearance only)`,
+        (_e, cx) => { this.act(cx, "setPartyAppearance", m.id, !isShiny); cx.notify(); })
+      : div().flex_none().px(4).rounded(3).bg(C.ink).font_family(PIXEL).text_size(9.5).text_color(C.gold)
+        .tooltip(`Catch a classic ${nameOf(m.id)} to switch forms`).child("\u2726 SHINY");
     const stoneChip = ({ item, to, have }) => div().id(`use-${m.id}-${item}`).h(20).px(6).flex_none().flex().items_center().gap(3)
       .rounded(3).bg(C.panel).border_1().border_color(C.line)
       .font_family(PIXEL).text_size(9.5).line_height("10px").text_color(C.cream)
@@ -418,7 +421,7 @@ export default class PokedexTrainer extends View {
             .child(h_flex().min_w(0).gap(5).items_center()
               .child(div().min_w(0).truncate().font_family(PIXEL).text_size(13.5).line_height("14px").text_color(C.ink).child(nameOf(m.id).toUpperCase()))
               .child(div().flex_1())
-              .when(canSwitch, el => el.child(appearanceKey()))
+              .when(canSwitch || isShiny, el => el.child(appearanceKey()))
               .child(div().flex_none().px(5).py(0.5).rounded(3).bg(C.ink).font_family(PIXEL).text_size(10.5).text_color(C.lcd).child(`Lv${m.level}`)))
             .child(this.bar(into, 4, C.ink, C.ink + "26"))
             .child(h_flex().gap(4).items_center().min_w(0)
@@ -442,7 +445,7 @@ export default class PokedexTrainer extends View {
           .child(h_flex().min_w(0).gap(5).items_center()
             .child(div().min_w(0).truncate().font_family(PIXEL).text_size(12.5).line_height("13px").text_color(C.cream).child(nameOf(m.id).toUpperCase()))
             .child(div().flex_1())
-            .when(canSwitch, el => el.child(appearanceKey()))
+            .when(canSwitch || isShiny, el => el.child(appearanceKey()))
             .child(div().flex_none().px(4).rounded(3).bg(C.screen).font_family(PIXEL).text_size(10.5).text_color(C.lcd).child(`Lv${m.level}`)))
           .child(this.bar(into, 4, C.cyan))
           .child(h_flex().gap(4).items_center().min_w(0)

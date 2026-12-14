@@ -123,7 +123,7 @@ A quest is only offered when your **last 30 days** show you can do it, so you ar
 
 The streak counts **days, not amount**: a day keeps it when **5 of the 7 days** ending with it were active, so any two days off a week are fine, whether or not they're the weekend. A **Streak Freeze** arrives every 7 active days (2 at most) and spends itself on a missing day that would otherwise break the streak; the trainer card shows how many you hold.
 
-Hold a **7-day streak** and wild encounters have a 1-in-8 chance of being **shiny**; at **30 days** it's 1 in 4. After catching a shiny, use **Shiny / Classic** on that species' party card to switch its appearance. This also applies when it appears as a project mascot; XP and party order stay the same.
+Hold a **7-day streak** and wild encounters have a 1-in-8 chance of being **shiny**; at **30 days** it's 1 in 4. If you catch the shiny first, it appears shiny in your party. Once you've registered both forms of that species, use **Shiny / Classic** on its party card to switch its appearance. This also applies when it appears as a project mascot; XP and party order stay the same.
 
 ### Badges
 
