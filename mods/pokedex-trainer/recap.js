@@ -74,7 +74,7 @@ export function recapView(g, key, close) {
       .when(Boolean(lead), (el) => {
         const { into } = progress(lead.xp);
         return el.child(h_flex().flex_none().p(8).gap(10).items_center().rounded(6).bg(C.panel).border_1().border_color(C.line)
-          .child(art(lead.id, g.shinyAppearance.includes(lead.id), 48))
+          .child(art(lead.id, lead.shiny, 48))
           .child(v_flex().flex_1().min_w(0).gap(4)
             .child(h_flex().gap(6).items_center()
               .child(div().font_family(PIXEL).text_size(13).child(nameOf(lead.id).toUpperCase()))

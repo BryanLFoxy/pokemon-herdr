@@ -37,7 +37,8 @@ function partner(pane) {
   const key = shared("pokedex.spaceKeys")?.[a.space] ?? (shared("pokedex.projects") ?? {})[a.space_name] ?? a.space_name;
   const id = (shared("pokedex.partners") ?? {})[(shared("pokedex.keys") ?? {})[key] ?? key];
   if (!Number.isInteger(id)) return null;
-  const shiny = shared("pokedex.game")?.shinyAppearance?.includes(id);
+  const captures = shared("pokedex.game")?.captures;
+  const shiny = captures?.shiny[id] !== undefined && captures.classic[id] === undefined;
   return div().relative().size(22).flex_none().rounded(4).bg(C.panel).border_1().border_color(shiny ? C.gold : C.line)
     .overflow_hidden().flex().items_center().justify_center()
     .child(image(`mods/pokedex-agents/pokemon/${shiny ? "shiny/" : ""}${id}.png`).size(26).flex_none())
